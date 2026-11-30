@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Off Limits — Community Plans</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="auth.js" defer></script>
+    <script src="data.js" defer></script>
+    <script src="share.js" defer></script>
+  </head>
+  <body data-access="user">
+    <div id="site-nav"></div>
+    <header class="section-black pt-5 mt-5">
+      <div class="container pt-4">
+        <p class="eyebrow">COMMUNITY</p>
+        <h1>SHARED <span>PLANS</span></h1>
+        <p class="hero-text">
+          Browse workout plans shared by other members, rate how exhausting they are (1–10) and leave a comment. Want to share yours? Open a day in My Weekly Plan and press “Share this plan”.
+        </p>
+        <a href="edzesterv.html" class="btn btn-pulse"
+          ><i class="bi bi-share me-1"></i> Share my plan</a
+        >
+      </div>
+    </header>
+    <section class="section-dark">
+      <div class="container">
+        <div class="d-flex flex-column flex-md-row gap-3 mb-4">
+          <input id="q" class="form-control" placeholder="Search plans…" aria-label="Search" />
+          <select id="m" class="form-select w-auto" aria-label="Muscle group filter">
+            <option value="">All muscle groups</option>
+          </select>
+          <select id="s" class="form-select w-auto" aria-label="Sort">
+            <option value="new">Newest</option>
+            <option value="hard">Most exhausting</option>
+            <option value="easy">Least exhausting</option>
+          </select>
+        </div>
+        <div id="list" class="row g-4"></div>
+      </div>
+    </section>
+    <footer class="footer">
+      <div class="container d-flex flex-column flex-md-row justify-content-between gap-3">
+        <span>© 2026 Off Limits</span><span>100% online · Free · info@offlimits.hu</span>
+      </div>
+    </footer>
+    <div id="toast" class="toast-message"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        E = (s) => Auth.esc(s),
+        MUSCLES = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Other"],
+        open = new Set(),
+        dt = (s) => new Date(s).toLocaleDateString("en-US", { dateStyle: "medium" });
+      $("#m").innerHTML += MUSCLES.map((c) => `<option>${c}</option>`).join("");
+
+      const key = (p, dir) => (Share.count(p) ? dir * Share.avg(p) : Infinity);
+      const SORT = {
+        new: (a, b) => b.created.localeCompare(a.created),
+        hard: (a, b) => key(a, -1) - key(b, -1),
+        easy: (a, b) => key(a, 1) - key(b, 1),
+      };
+
+      function card(p, me) {
+        const own = p.authorId === me.id,
+          mine = p.ratings[me.id],
+          n = Share.count(p),
+          av = Share.avg(p),
+          canDel = own || me.role === "admin";
+        return `<div class="col-lg-6"><div class="plan-panel h-100" data-pid="${p.id}">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div><h3 class="mb-1">${E(p.title)}</h3>
+            <small class="text-muted">by ${E(p.author)} · ${dt(p.created)}</small></div>
+            ${canDel ? `<button class="btn btn-sm btn-outline-danger" data-rm aria-label="Delete plan"><i class="bi bi-trash"></i></button>` : ""}
+          </div>
+          ${p.desc ? `<p class="mt-3 mb-2" style="color:#cbd3d9">${E(p.desc)}</p>` : ""}
+          <div class="my-3 d-flex flex-wrap gap-2">${p.muscles.map((c) => `<span class="badge bg-dark border border-success text-success">${E(c)}</span>`).join("")}</div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Exhaustion</span>
+            <strong>${n ? av.toFixed(1) + " / 10 <span class='text-muted fw-normal'>(" + n + " rating" + (n === 1 ? "" : "s") + ")</span>" : "<span class='text-muted fw-normal'>No ratings yet</span>"}</strong>
+          </div>
+          <div class="progress mb-3"><div class="progress-bar" style="width:${av * 10}%"></div></div>
+          <details data-d="ex-${p.id}" ${open.has("ex-" + p.id) ? "open" : ""}>
+            <summary class="text-pulse mb-2" style="cursor:pointer">Exercises (${p.ex.length})</summary>
+            ${p.ex.map((e) => `<div class="workout-row"><span>${E(e.name)} <small class="text-muted">${E(e.cat)}</small></span><span class="text-muted">${e.sets}×${e.reps}${e.kg ? " · " + e.kg + " kg" : ""}</span></div>`).join("")}
+          </details>
+          <div class="mt-3">
+            <small class="text-muted d-block mb-2">${own ? "You can't rate your own plan" : mine ? "Your rating: " + mine + " (tap to change)" : "How exhausting is it? (1 = easy, 10 = brutal)"}</small>
+            <div class="d-flex flex-wrap gap-1">${[...Array(10)].map((_, i) => `<button class="btn btn-sm ${mine === i + 1 ? "btn-pulse" : "btn-outline-light"}" style="min-width:38px" data-r="${i + 1}" ${own ? "disabled" : ""}>${i + 1}</button>`).join("")}</div>
+          </div>
+          <details class="mt-3" data-d="c-${p.id}" ${open.has("c-" + p.id) ? "open" : ""}>
+            <summary class="text-pulse" style="cursor:pointer">Comments (${p.comments.length})</summary>
+            <div class="mt-2">${p.comments.map((c) => `<div class="workout-row"><div><strong>${E(c.name)}</strong> <small class="text-muted">${dt(c.date)}</small><br><span style="white-space:pre-wrap">${E(c.text)}</span></div>${c.userId === me.id || me.role === "admin" ? `<button class="btn btn-sm btn-outline-danger align-self-start" data-dc="${c.id}" aria-label="Delete comment"><i class="bi bi-x-lg"></i></button>` : ""}</div>`).join("") || '<p class="text-muted small mb-0">No comments yet.</p>'}</div>
+            <form class="d-flex gap-2 mt-3" data-cf>
+              <input class="form-control form-control-sm" placeholder="Write a comment…" maxlength="300" required />
+              <button class="btn btn-sm btn-pulse">Send</button>
+            </form>
+          </details>
+        </div></div>`;
+      }
+
+      function draw() {
+        const me = Auth.me(),
+          q = $("#q").value.toLowerCase(),
+          m = $("#m").value,
+          a = Share.all()
+            .filter(
+              (p) =>
+                (p.title + p.author + p.desc).toLowerCase().includes(q) &&
+                (!m || p.muscles.includes(m)),
+            )
+            .sort(SORT[$("#s").value]);
+        $("#list").innerHTML =
+          a.map((p) => card(p, me)).join("") ||
+          '<p class="text-muted text-center py-4">No shared plans yet. Be the first — share one from My Weekly Plan!</p>';
+      }
+
+      const act = (fn) => {
+        try {
+          fn();
+        } catch (x) {
+          Auth.toast(String(x), 1);
+        }
+        draw();
+      };
+      $("#q").oninput = $("#m").onchange = $("#s").onchange = draw;
+      $("#list").addEventListener(
+        "toggle",
+        (e) => {
+          const k = e.target.dataset.d;
+          if (k) e.target.open ? open.add(k) : open.delete(k);
+        },
+        true,
+      );
+      $("#list").onclick = (e) => {
+        const b = e.target.closest("button"),
+          pid = e.target.closest("[data-pid]")?.dataset.pid;
+        if (!b || !pid) return;
+        if (b.dataset.r) act(() => Share.rate(pid, +b.dataset.r));
+        if (b.dataset.dc) act(() => Share.delComment(pid, b.dataset.dc));
+        if ("rm" in b.dataset && confirm("Delete this shared plan?"))
+          act(() => Share.remove(pid));
+      };
+      $("#list").onsubmit = (e) => {
+        e.preventDefault();
+        const pid = e.target.closest("[data-pid]").dataset.pid;
+        act(() => Share.comment(pid, e.target.querySelector("input").value));
+      };
+      addEventListener("authready", draw);
+    </script>
+  </body>
+</html>
