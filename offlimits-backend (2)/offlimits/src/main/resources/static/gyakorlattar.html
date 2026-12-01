@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Off Limits — Exercise Library</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="data.js" defer></script>
+  </head>
+
+  <body data-access="user">
+    <div id="site-nav"></div>
+
+    <header class="section-black pt-5 mt-5">
+      <div class="container pt-4">
+        <div class="section-heading reveal mx-auto text-center">
+          <p class="eyebrow">FREE EXERCISE LIBRARY</p>
+          <h2>INTERACTIVE <span>EXERCISE LIBRARY</span></h2>
+          <p class="mx-auto" style="max-width: 650px">
+            Browse the exercises, filter by muscle group, check out proper form, and add them to your workout!
+          </p>
+        </div>
+
+        <div class="row justify-content-center mt-4 reveal delay-1">
+          <div class="col-lg-7">
+            <div class="input-group">
+              <span class="input-group-text bg-dark border-secondary text-light"
+                ><i class="bi bi-search"></i
+              ></span>
+              <input
+                type="text"
+                id="searchInput"
+                class="form-control form-control-lg"
+                placeholder="Search exercises, e.g. press, squat..."
+                onkeyup="filterExercises()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="d-flex justify-content-center align-items-center gap-2 mt-4"
+        >
+          <label for="daySel" class="small text-muted">Add to:</label
+          ><select
+            id="daySel"
+            class="form-select form-select-sm w-auto"
+          ></select>
+        </div>
+        <div
+          class="d-flex flex-wrap justify-content-center gap-2 mt-3 reveal delay-2"
+        >
+          <button
+            class="btn btn-pulse btn-sm px-3 filter-btn active"
+            onclick="filterCategory('all', this)">All</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Chest', this)">Chest</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Back', this)">Back</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Legs', this)">Legs</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Shoulders', this)">Shoulders</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Arms', this)">Arms</button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Core', this)"
+          >
+            Core
+          </button>
+          <button
+            class="btn btn-outline-light btn-sm px-3 filter-btn"
+            onclick="filterCategory('Other', this)">Other</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="section-dark">
+      <div class="container">
+        <div class="row g-4" id="exerciseGrid">
+
+        </div>
+      </div>
+    </section>
+
+    <div class="modal fade" id="exerciseModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary">
+          <div class="modal-header border-secondary">
+            <h5 class="modal-title fw-bold" id="modalTitle">Exercise name</h5>
+            <button
+              type="button"
+              class="btn-close btn-close-white"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <span class="badge bg-success mb-2" id="modalCategory"
+              >Category</span
+            >
+            <h6 class="text-pulse mt-3 fw-bold">Proper form:</h6>
+            <p id="modalDesc" class="text-muted small"></p>
+            <h6 class="text-warning mt-3 fw-bold">Common mistakes:</h6>
+            <p id="modalTips" class="text-muted small"></p>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button
+              type="button"
+              class="btn btn-outline-light"
+              data-bs-dismiss="modal"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div
+        class="container d-flex flex-column flex-md-row justify-content-between gap-3"
+      >
+        <span>© 2026 Off Limits</span>
+        <span>100% online · Free · info@offlimits.hu</span>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast-message">Added to your workout!</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add("show");
+          });
+        },
+        { threshold: 0.12 },
+      );
+
+      document
+        .querySelectorAll(".reveal")
+        .forEach((el) => observer.observe(el));
+
+      let activeCategory = "all";
+
+      function filterExercises() {
+        const query = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+        const items = document.querySelectorAll(".exercise-item");
+
+        items.forEach((item) => {
+          const name = item.getAttribute("data-search");
+          const category = item.getAttribute("data-category");
+
+          const matchesSearch = name.includes(query);
+          const matchesCategory =
+            activeCategory === "all" || category === activeCategory;
+
+          if (matchesSearch && matchesCategory) {
+            item.style.display = "block";
+          } else {
+            item.style.display = "none";
+          }
+        });
+      }
+
+      function filterCategory(cat, btn) {
+        activeCategory = cat;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          b.classList.remove("btn-pulse", "active");
+          b.classList.add("btn-outline-light");
+        });
+        btn.classList.remove("btn-outline-light");
+        btn.classList.add("btn-pulse", "active");
+        filterExercises();
+      }
+
+      function loadModal(title, cat, desc, tips) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalCategory").textContent = cat;
+        document.getElementById("modalDesc").textContent = desc;
+        const tp = document.getElementById("modalTips");
+        tp.textContent = tips || "";
+        tp.style.display = tips ? "" : "none";
+        tp.previousElementSibling.style.display = tips ? "" : "none";
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("visible");
+        setTimeout(() => toast.classList.remove("visible"), 2200);
+      }
+
+      async function addExercise(button) {
+        const c = button.closest(".exercise-item"),
+          day = document.getElementById("daySel").value;
+        try {
+          await Data.addEx(day, {
+            id: c.dataset.id,
+            name: c.dataset.name,
+            cat: c.dataset.category,
+          });
+        } catch (x) {
+          return Auth.toast(String(x), 1);
+        }
+        button.textContent = "✓";
+        button.classList.add("added");
+        Auth.toast(c.dataset.name + " added to " + day);
+        setTimeout(() => {
+          button.textContent = "+";
+          button.classList.remove("added");
+        }, 1200);
+      }
+
+      const ICON = {
+        Chest: "bi-lightning-fill",
+        Back: "bi-person-arms-up",
+        Legs: "bi-person-standing",
+        Shoulders: "bi-person-fill-up",
+        Arms: "bi-fire",
+        Core: "bi-shield-check",
+        Other: "bi-activity",
+      };
+      const BADGE = {
+        beginner: ["bg-success", "Beginner"],
+        intermediate: ["bg-secondary", "Intermediate"],
+        advanced: ["bg-danger", "Advanced"],
+      };
+      let EXS = [];
+      function renderExercises(list) {
+        EXS = list;
+        const E = Auth.esc;
+        document.getElementById("exerciseGrid").innerHTML = list
+          .map((x, i) => {
+            const b = BADGE[x.difficulty] || BADGE.beginner;
+            return `<div class="col-md-6 col-lg-4 exercise-item" data-id="${x.id}" data-category="${E(x.cat)}" data-name="${E(x.name)}" data-search="${E((x.name + " " + x.description).toLowerCase())}">
+              <div class="exercise-card show">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div class="exercise-icon"><i class="bi ${ICON[x.cat] || ICON.Other}"></i></div>
+                  <span class="badge ${b[0]}">${b[1]}</span>
+                </div>
+                <h4>${E(x.name)}</h4>
+                <span>${E(x.cat)}</span>
+                <p class="text-muted small mt-2">${E(x.description)}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top border-secondary">
+                  <button class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#exerciseModal" data-i="${i}">How to</button>
+                  <button class="add-btn" onclick="addExercise(this)">+</button>
+                </div>
+              </div>
+            </div>`;
+          })
+          .join("");
+        filterExercises();
+      }
+      document.getElementById("exerciseGrid").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-i]");
+        if (!b) return;
+        const x = EXS[+b.dataset.i];
+        loadModal(x.name, x.cat, x.description || "No description yet.", "");
+      });
+      addEventListener("authready", async () => {
+        const s = document.getElementById("daySel");
+        s.innerHTML = Data.DAYS.map((d) => "<option>" + d + "</option>").join("");
+        s.value = Data.today();
+        try {
+          renderExercises(await Data.exercises());
+        } catch (x) {
+          Auth.toast(String(x), 1);
+        }
+      });
+    </script>
+  </body>
+</html>
